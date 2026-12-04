@@ -8,7 +8,6 @@
 //! - The same .desktop content is used for both files.
 
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -51,12 +50,17 @@ fn write_desktop_file(path: &PathBuf, app: &RegisteredApp) -> Result<(), String>
         fs::create_dir_all(parent).map_err(|e| format!("cannot create {parent:?}: {e}"))?;
     }
     fs::write(path, desktop_content(app)).map_err(|e| format!("cannot write {path:?}: {e}"))?;
-    // Executable bit: required for the desktop shortcut to launch.
-    let mut perms = fs::metadata(path)
-        .map_err(|e| e.to_string())?
-        .permissions();
-    perms.set_mode(0o755);
-    fs::set_permissions(path, perms).map_err(|e| e.to_string())?;
+    // Executable bit (Unix only): required for the desktop shortcut to launch.
+    // cfg-gated so this file still compiles on Windows.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mut perms = fs::metadata(path)
+            .map_err(|e| e.to_string())?
+            .permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(path, perms).map_err(|e| e.to_string())?;
+    }
     Ok(())
 }
 
