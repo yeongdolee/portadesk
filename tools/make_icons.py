@@ -74,6 +74,8 @@ def save_ico(images, path: str) -> None:
         f.write(bytes(out))
 
 
+os.makedirs(OUT, exist_ok=True)
+
 base = draw_icon(512)
 base.save(f"{OUT}/icon.png")
 draw_icon(256).save(f"{OUT}/128x128@2x.png")
