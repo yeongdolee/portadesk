@@ -8,7 +8,9 @@ icon.ico (16/32/48/256 PNG entries).
 import struct
 from PIL import Image, ImageDraw
 
-OUT = "/home/hatch/workspace/portadesk/src-tauri/icons"
+import os
+OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                   "src-tauri", "icons")
 BLUE = (47, 111, 178, 255)      # #2f6fb2
 BLUE_DARK = (36, 90, 146, 255)  # #245a92
 WHITE = (255, 255, 255, 255)
