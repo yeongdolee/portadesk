@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PortaDesk</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <h1>PortaDesk</h1>
+    <p class="sub">포터블 앱을 진짜 데스크톱 앱처럼 — 메뉴 등록 + 바탕화면 바로가기</p>
+    <p class="platform" id="platform">플랫폼 확인 중…</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>앱 등록하기</h2>
+      <form id="register-form">
+        <label>
+          앱 이름 *
+          <input id="app-name" type="text" placeholder="예) My Cool App" required />
+        </label>
+
+        <label>
+          실행 파일 *
+          <span class="row">
+            <input id="exec-path" type="text" placeholder="파일을 선택해줘" readonly required />
+            <button type="button" id="pick-exec">찾아보기…</button>
+          </span>
+        </label>
+
+        <label>
+          아이콘 (선택)
+          <span class="row">
+            <input id="icon-path" type="text" placeholder="없으면 기본 아이콘" readonly />
+            <button type="button" id="pick-icon">찾아보기…</button>
+          </span>
+        </label>
+
+        <label class="check">
+          <input id="opt-menu" type="checkbox" checked />
+          <span id="menu-label">시작 메뉴 · 앱 메뉴에 등록 (검색에 나옴)</span>
+        </label>
+        <label class="check">
+          <input id="opt-desktop" type="checkbox" checked />
+          바탕화면 바로가기 만들기
+        </label>
+
+        <button type="submit" class="primary">등록하기</button>
+        <p class="msg" id="form-msg" role="status"></p>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>등록된 앱</h2>
+      <p class="hint" id="list-hint">아직 등록된 앱이 없어.</p>
+      <ul id="app-list"></ul>
+    </section>
+  </main>
+
+  <footer>
+    <p>PortaDesk v0.1 — Tauri v2 · Windows + Linux</p>
+  </footer>
+
+  <script src="main.js"></script>
+</body>
+</html>
