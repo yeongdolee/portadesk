@@ -205,6 +205,23 @@ pub fn unregister_app<R: tauri::Runtime>(app: &tauri::AppHandle<R>, id: &str) ->
 mod tests {
     use super::*;
 
+    /// Regression test for the v0.1.0 bug: the frontend sent camelCase keys
+    /// (execPath, iconPath, ...) but RegisterInput expects snake_case, so
+    /// every registration from the UI failed with
+    /// "missing field `exec_path`". The frontend now sends snake_case;
+    /// this test pins the wire format so it can't silently drift again.
+    #[test]
+    fn register_input_matches_frontend_payload() {
+        let json = r#"{"name":"PortaDesk","exec_path":"C:\\Apps\\PortaDesk\\portadesk.exe","icon_path":null,"desktop_shortcut":true,"menu_register":true}"#;
+        let input: RegisterInput =
+            serde_json::from_str(json).expect("frontend payload must deserialize");
+        assert_eq!(input.name, "PortaDesk");
+        assert_eq!(input.exec_path, "C:\\Apps\\PortaDesk\\portadesk.exe");
+        assert_eq!(input.icon_path, None);
+        assert!(input.desktop_shortcut);
+        assert!(input.menu_register);
+    }
+
     #[test]
     fn slugify_basics() {
         assert_eq!(slugify("My Cool App"), "my-cool-app");

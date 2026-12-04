@@ -113,14 +113,17 @@ $("pick-icon").addEventListener("click", async () => {
 
 $("register-form").addEventListener("submit", async (e) => {
   e.preventDefault();
+  // NOTE: Rust 쪽 RegisterInput 필드명과 똑같이 snake_case로 보내야 해.
+  // camelCase(execPath 등)로 보내면 Rust가 exec_path를 못 찾아서
+  // "missing field `exec_path`" 에러가 나 (v0.1.0 버그).
   const input = {
     name: $("app-name").value.trim(),
-    execPath: $("exec-path").value.trim(),
-    iconPath: $("icon-path").value.trim() || null,
-    desktopShortcut: $("opt-desktop").checked,
-    menuRegister: $("opt-menu").checked,
+    exec_path: $("exec-path").value.trim(),
+    icon_path: $("icon-path").value.trim() || null,
+    desktop_shortcut: $("opt-desktop").checked,
+    menu_register: $("opt-menu").checked,
   };
-  if (!input.name || !input.execPath) {
+  if (!input.name || !input.exec_path) {
     showMsg("앱 이름과 실행 파일을 입력해줘.", false);
     return;
   }
