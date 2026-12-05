@@ -11,10 +11,11 @@
 //!   3. check Start menu search + the Desktop .lnk actually launch it.
 //!
 //! Paths used (per-user install, no admin needed):
-//! - Start menu:  %APPDATA%\Microsoft\Windows\Start Menu\Programs\<name>.lnk
-//! - Desktop:     %USERPROFILE%\Desktop\<name>.lnk
-//!   (Desktop path is read from the registry when OneDrive moves it:
-//!   HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders\Desktop)
+//! - Start menu:  <Start Menu>\Programs\<name>.lnk
+//! - Desktop:     <Desktop>\<name>.lnk
+//!   Both are resolved with [Environment]::GetFolderPath, which follows
+//!   OneDrive redirection (the visible Desktop is often OneDrive\Desktop,
+//!   not %USERPROFILE%\Desktop).
 
 use crate::registry::RegisteredApp;
 
@@ -66,6 +67,52 @@ fn run_powershell(script: &str) -> Result<(), String> {
     }
 }
 
+/// Run a PowerShell snippet and return its stdout, trimmed.
+#[cfg(target_os = "windows")]
+fn run_powershell_output(script: &str) -> Result<String, String> {
+    let output = std::process::Command::new("powershell")
+        .args(["-NoProfile", "-NonInteractive", "-Command", script])
+        .output()
+        .map_err(|e| format!("PowerShell 실행 실패: {e}"))?;
+    if output.status.success() {
+        Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
+    } else {
+        Err(format!(
+            "PowerShell 실패: {}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        ))
+    }
+}
+
+/// Real Desktop folder, following OneDrive redirection.
+/// `%USERPROFILE%\Desktop` is wrong when OneDrive moves the Desktop folder
+/// (v0.1.0 bug: the .lnk landed in C:\Users\<name>\Desktop while the visible
+/// desktop was OneDrive\Desktop, so nothing showed up). GetFolderPath reads
+/// the actual known-folder location. Falls back to %USERPROFILE%\Desktop.
+#[cfg(target_os = "windows")]
+fn resolve_desktop_dir() -> String {
+    run_powershell_output("[Environment]::GetFolderPath('Desktop')")
+        .ok()
+        .filter(|p| !p.is_empty())
+        .or_else(|| std::env::var("USERPROFILE").ok().map(|p| format!("{p}\\Desktop")))
+        .unwrap_or_else(|| ".".to_string())
+}
+
+/// Real Start Menu\Programs folder (same idea as desktop_path).
+#[cfg(target_os = "windows")]
+fn resolve_start_menu_programs_dir() -> String {
+    run_powershell_output("[Environment]::GetFolderPath('StartMenu')")
+        .ok()
+        .filter(|p| !p.is_empty())
+        .map(|p| format!("{p}\\Programs"))
+        .or_else(|| {
+            std::env::var("APPDATA")
+                .ok()
+                .map(|a| format!("{a}\\Microsoft\\Windows\\Start Menu\\Programs"))
+        })
+        .unwrap_or_else(|| ".".to_string())
+}
+
 /// Create the Start menu .lnk and/or Desktop .lnk.
 /// Returns (menu_entry_path, desktop_entry_path) — each None if not requested.
 #[cfg(target_os = "windows")]
@@ -83,13 +130,8 @@ pub fn create_shortcuts(
     let mut desktop_path = None;
 
     if app.menu_register {
-        let appdata = std::env::var("APPDATA")
-            .map_err(|_| "APPDATA 환경 변수를 찾을 수 없어.".to_string())?;
-        let path = format!(
-            "{appdata}\\Microsoft\\Windows\\Start Menu\\Programs\\{name}.lnk",
-            appdata = appdata,
-            name = app.name,
-        );
+        let programs = resolve_start_menu_programs_dir();
+        let path = format!("{programs}\\{name}.lnk", name = app.name);
         if let Some(parent) = std::path::Path::new(&path).parent() {
             std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
@@ -98,10 +140,8 @@ pub fn create_shortcuts(
     }
 
     if app.desktop_shortcut {
-        // Desktop may be redirected (OneDrive); ask PowerShell for the real path.
-        let desktop = std::env::var("USERPROFILE")
-            .map(|p| format!("{p}\\Desktop"))
-            .unwrap_or_else(|_| ".".to_string());
+        // Desktop may be redirected (OneDrive); use the real known-folder path.
+        let desktop = resolve_desktop_dir();
         let path = format!("{desktop}\\{name}.lnk", name = app.name);
         if let Some(parent) = std::path::Path::new(&path).parent() {
             std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
